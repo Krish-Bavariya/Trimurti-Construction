@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Now - Trimurti Construction</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="chatbot-websocket/public/chatbot-widget.css">
+    <!-- Razorpay Checkout Script -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.svg" alt="Trimurti Construction">
+            </a>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="order.html">Order now</a></li>
+            <li><a href="track.html">Track Order</a></li>
+            <li><a href="contact.html">Contact us</a></li>
+            <li id="nav-login-li"><a href="login.html">Login</a></li>
+            <li id="nav-signup-li"><a href="signup.html">Sign Up</a></li>
+            <li id="nav-myorders-li" style="display:none;"><a href="my_orders.html">My Orders</a></li>
+            <li id="nav-user-li" style="display:none;"><span class="nav-user-badge">👤 <span id="nav-username">User</span></span></li>
+            <li id="nav-logout-li" style="display:none;"><a href="#" id="nav-logout-btn" class="nav-logout-btn">Logout</a></li>
+            <li><a href="admin.html" style="color: var(--primary);">Admin</a></li>
+        </ul>
+    </nav>
+
+    <!-- Page Header -->
+    <header class="page-header">
+        <h2>Order Materials</h2>
+    </header>
+
+    <!-- Order Form Section -->
+    <section class="form-section">
+        <div class="form-container">
+            <form id="order-form">
+                <div class="form-group">
+                    <label for="name">Your Name</label>
+                    <input type="text" id="name" name="name" placeholder="Enter your full name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" placeholder="Enter your phone number" required>
+                </div>
+
+                <!-- Add Item Section -->
+                <div class="add-item-section">
+                    <h3>🛒 Add Items to Order</h3>
+                    <div class="add-item-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label for="material-select">Select Material</label>
+                            <select id="material-select">
+                                <option value="cement|380|Cement">Cement - ₹380/bag</option>
+                                <option value="sand|60|Sand">Sand - ₹60/cu ft</option>
+                                <option value="wash_sand|80|Wash Sand">Wash Sand - ₹80/cu ft</option>
+                                <option value="bricks|8|Bricks">Bricks - ₹8/piece</option>
+                                <option value="gravel|50|Gravel">Gravel - ₹50/cu ft</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label for="item-qty">Quantity</label>
+                            <input type="number" id="item-qty" min="1" value="1" placeholder="Qty">
+                        </div>
+                        <div class="form-group" style="flex: 0; display: flex; align-items: flex-end;">
+                            <button type="button" class="btn btn-primary" id="add-item-btn" style="width: 100%;">Add</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Items List -->
+                <div class="order-items-section">
+                    <h3>📋 Your Order</h3>
+                    <div id="order-items-list">
+                        <p class="no-items">No items added yet. Add materials above!</p>
+                    </div>
+                    <div class="total-section">
+                        <span class="total-label">Total Amount:</span>
+                        <span class="total-value" id="order-total">₹0</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="address">Delivery Address</label>
+                    <textarea id="address" name="address" rows="3" placeholder="Enter delivery address" required></textarea>
+                </div>
+
+                <div id="order-message" class="form-message"></div>
+                <div id="gateway-status" class="form-message" style="display:none;"></div>
+                <button type="submit" class="submit-btn">Place Order (Pay Later)</button>
+                <button type="button" id="pay-online-btn" class="submit-btn" style="margin-top: 10px; background: linear-gradient(135deg, #16a34a, #15803d);">Pay Online & Place Order</button>
+            </form>
+            <script>
+                const orderForm = document.getElementById('order-form');
+                const orderMessage = document.getElementById('order-message');
+                const addItemBtn = document.getElementById('add-item-btn');
+                const materialSelect = document.getElementById('material-select');
+                const itemQtyInput = document.getElementById('item-qty');
+                const orderItemsList = document.getElementById('order-items-list');
+                const orderTotal = document.getElementById('order-total');
+                const payOnlineBtn = document.getElementById('pay-online-btn');
+                const gatewayStatus = document.getElementById('gateway-status');
+
+                let orderItems = [];
+                let gatewayConfigured = false;
+
+                async function checkUserLoginStatus() {
+                    const payload = new FormData();
+                    payload.append('action', 'check');
+                    const response = await fetch('http://localhost/WTL%20Project/user_auth.php', {
+                        method: 'POST',
+                        body: payload,
+                        credentials: 'same-origin'
+                    });
+                    return await response.json();
+                }
+
+                function getOrderTotalAmount() {
+                    return orderItems.reduce((sum, item) => {
+                        return sum + (Number(item.price) * Number(item.quantity));
+                    }, 0);
+                }
+
+                async function loadGatewayStatus() {
+                    try {
+                        const response = await fetch('http://localhost/WTL%20Project/payment_gateway_status.php');
+                        const result = await response.json();
+                        if (!result.success) {
+                            throw new Error(result.message || 'Failed to read gateway status.');
+                        }
+
+                        gatewayConfigured = !!result.configured;
+                        gatewayStatus.style.display = 'block';
+                        gatewayStatus.textContent = gatewayConfigured
+                            ? `Gateway Configured (${String(result.mode).toUpperCase()} mode)`
+                            : 'Gateway Not Configured (Add keys in payment_config.local.php)';
+                        gatewayStatus.className = gatewayConfigured ? 'form-message success' : 'form-message error';
+                    } catch (statusError) {
+                        gatewayConfigured = false;
+                        gatewayStatus.style.display = 'block';
+                        gatewayStatus.textContent = 'Unable to check gateway status.';
+                        gatewayStatus.className = 'form-message error';
+                    }
+                }
+
+                // Add item to order
+                addItemBtn.addEventListener('click', function() {
+                    const selectedValue = materialSelect.value;
+                    const [material, price, name] = selectedValue.split('|');
+                    const qty = parseInt(itemQtyInput.value) || 0;
+
+                    if (qty <= 0) {
+                        alert('Please enter a valid quantity!');
+                        return;
+                    }
+
+                    // Check if item already exists
+                    const existingIndex = orderItems.findIndex(item => item.material === material);
+                    if (existingIndex >= 0) {
+                        orderItems[existingIndex].quantity += qty;
+                    } else {
+                        orderItems.push({ material, name, price: parseFloat(price), quantity: qty });
+                    }
+
+                    renderOrderItems();
+                    itemQtyInput.value = 1;
+                });
+
+                // Remove item from order
+                function removeItem(index) {
+                    orderItems.splice(index, 1);
+                    renderOrderItems();
+                }
+
+                // Render order items
+                function renderOrderItems() {
+                    if (orderItems.length === 0) {
+                        orderItemsList.innerHTML = '<p class="no-items">No items added yet. Add materials above!</p>';
+                        orderTotal.textContent = '₹0';
+                        return;
+                    }
+
+                    let total = 0;
+                    orderItemsList.innerHTML = orderItems.map((item, index) => {
+                        const itemTotal = item.price * item.quantity;
+                        total += itemTotal;
+                        return `
+                            <div class="order-item-row">
+                                <div class="order-item-info">
+                                    <span class="item-name">${item.name}</span>
+                                    <span class="item-qty">x${item.quantity}</span>
+                                </div>
+                                <div class="order-item-price">₹${itemTotal.toLocaleString()}</div>
+                                <button type="button" class="remove-item-btn" onclick="removeItem(${index})">✕</button>
+                            </div>
+                        `;
+                    }).join('');
+
+                    orderTotal.textContent = '₹' + total.toLocaleString();
+                }
+
+                orderForm.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    
+                    if (orderItems.length === 0) {
+                        orderMessage.textContent = 'Please add at least one material!';
+                        orderMessage.className = 'form-message error';
+                        return;
+                    }
+
+                    orderMessage.textContent = 'Sending...';
+                    orderMessage.className = 'form-message';
+
+                    try {
+                        const billItemsSnapshot = JSON.parse(JSON.stringify(orderItems));
+                        const billCustomerSnapshot = {
+                            name: document.getElementById('name').value,
+                            email: document.getElementById('email').value,
+                            phone: document.getElementById('phone').value,
+                            address: document.getElementById('address').value
+                        };
+                        const formData = new FormData();
+                        formData.append('name', document.getElementById('name').value);
+                        formData.append('email', document.getElementById('email').value);
+                        formData.append('phone', document.getElementById('phone').value);
+                        formData.append('address', document.getElementById('address').value);
+                        formData.append('items', JSON.stringify(orderItems));
+
+                        const response = await fetch('http://localhost/WTL%20Project/process_order.php', {
+                            method: 'POST',
+                            mode: 'cors',
+                            cache: 'no-cache',
+                            body: formData,
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('Server returned ' + response.status + ' ' + response.statusText);
+                        }
+
+                        const result = await response.json();
+                        if (result.success) {
+                            const billBtnId = 'download-bill-btn';
+                            orderMessage.innerHTML =
+                                result.message +
+                                '<br><br><strong>Order ID: ' + result.order_id + '</strong>' +
+                                '<br><a href="track.html" style="color:#667eea;">Click here to track your order</a>' +
+                                '<br><br><button type="button" class="submit-btn" id="' + billBtnId + '" style="background: linear-gradient(135deg, #00d9ff, #0066ff);">Download Bill (PDF)</button>';
+                            orderMessage.className = 'form-message success';
+
+                            // Wire download bill button (Node.js billing server)
+                            setTimeout(() => {
+                                const btn = document.getElementById(billBtnId);
+                                if (!btn) return;
+                                btn.addEventListener('click', async () => {
+                                    try {
+                                        const payload = {
+                                            orderId: result.order_id,
+                                            customer: billCustomerSnapshot,
+                                            items: billItemsSnapshot,
+                                            createdAt: new Date().toISOString()
+                                        };
+
+                                        const billRes = await fetch('http://localhost:5050/api/bill/pdf', {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify(payload)
+                                        });
+                                        if (!billRes.ok) throw new Error('Billing server not reachable. Start Node billing server first.');
+
+                                        const blob = await billRes.blob();
+                                        const url = URL.createObjectURL(blob);
+                                        const a = document.createElement('a');
+                                        a.href = url;
+                                        a.download = 'Trimurti_Bill_' + result.order_id + '.pdf';
+                                        document.body.appendChild(a);
+                                        a.click();
+                                        a.remove();
+                                        URL.revokeObjectURL(url);
+                                    } catch (billErr) {
+                                        const msg = String(billErr && billErr.message ? billErr.message : '');
+                                        if (msg.toLowerCase().includes('failed to fetch')) {
+                                            alert('Bill download failed: Billing service is offline. Start it with: cd node-billing && npm start');
+                                        } else {
+                                            alert('Bill download failed: ' + msg);
+                                        }
+                                    }
+                                });
+                            }, 0);
+
+                            orderForm.reset();
+                            orderItems = [];
+                            renderOrderItems();
+                        } else {
+                            orderMessage.textContent = result.message || 'Unexpected response.';
+                            orderMessage.className = 'form-message error';
+                        }
+                    } catch (error) {   
+                        orderMessage.textContent = 'Failed to send: ' + error.message;
+                        orderMessage.className = 'form-message error';
+                        console.error(error);
+                    }
+                });
+
+                payOnlineBtn.addEventListener('click', async function () {
+                    if (!gatewayConfigured) {
+                        orderMessage.textContent = 'Online payment is disabled until gateway keys are configured.';
+                        orderMessage.className = 'form-message error';
+                        return;
+                    }
+
+                    try {
+                        const authResult = await checkUserLoginStatus();
+                        if (!authResult.logged_in) {
+                            orderMessage.innerHTML = 'Please login before online payment. <a href="login.html" style="color:#667eea;">Go to Login</a>';
+                            orderMessage.className = 'form-message error';
+                            return;
+                        }
+                    } catch (authError) {
+                        orderMessage.textContent = 'Unable to verify login status. Please login again.';
+                        orderMessage.className = 'form-message error';
+                        return;
+                    }
+
+                    if (orderItems.length === 0) {
+                        orderMessage.textContent = 'Please add at least one material!';
+                        orderMessage.className = 'form-message error';
+                        return;
+                    }
+
+                    const name = document.getElementById('name').value.trim();
+                    const email = document.getElementById('email').value.trim();
+                    const phone = document.getElementById('phone').value.trim();
+                    const address = document.getElementById('address').value.trim();
+
+                    if (!name || !email || !phone || !address) {
+                        orderMessage.textContent = 'Please fill all customer details before online payment.';
+                        orderMessage.className = 'form-message error';
+                        return;
+                    }
+
+                    const totalAmount = getOrderTotalAmount();
+                    if (totalAmount <= 0) {
+                        orderMessage.textContent = 'Invalid order total amount.';
+                        orderMessage.className = 'form-message error';
+                        return;
+                    }
+
+                    orderMessage.textContent = 'Creating secure payment order...';
+                    orderMessage.className = 'form-message';
+
+                    try {
+                        const createPayload = new FormData();
+                        createPayload.append('name', name);
+                        createPayload.append('email', email);
+                        createPayload.append('phone', phone);
+                        createPayload.append('amount', totalAmount.toString());
+
+                        const createRes = await fetch('http://localhost/WTL%20Project/create_payment_order.php', {
+                            method: 'POST',
+                            body: createPayload
+                        });
+
+                        if (!createRes.ok) {
+                            throw new Error('Payment order creation failed: HTTP ' + createRes.status);
+                        }
+
+                        const createData = await createRes.json();
+                        if (!createData.success) {
+                            throw new Error(createData.message || 'Unable to initialize payment.');
+                        }
+
+                        const options = {
+                            key: createData.key,
+                            amount: createData.amount,
+                            currency: createData.currency,
+                            name: createData.company_name,
+                            description: createData.description,
+                            order_id: createData.razorpay_order_id,
+                            prefill: {
+                                name,
+                                email,
+                                contact: phone
+                            },
+                            notes: {
+                                address
+                            },
+                            theme: {
+                                color: '#16a34a'
+                            },
+                            handler: async function (paymentResponse) {
+                                try {
+                                    orderMessage.textContent = 'Verifying payment and placing order...';
+                                    orderMessage.className = 'form-message';
+
+                                    const verifyPayload = new FormData();
+                                    verifyPayload.append('name', name);
+                                    verifyPayload.append('email', email);
+                                    verifyPayload.append('phone', phone);
+                                    verifyPayload.append('address', address);
+                                    verifyPayload.append('items', JSON.stringify(orderItems));
+                                    verifyPayload.append('razorpay_order_id', paymentResponse.razorpay_order_id);
+                                    verifyPayload.append('razorpay_payment_id', paymentResponse.razorpay_payment_id);
+                                    verifyPayload.append('razorpay_signature', paymentResponse.razorpay_signature);
+
+                                    const verifyRes = await fetch('http://localhost/WTL%20Project/verify_payment_and_place_order.php', {
+                                        method: 'POST',
+                                        body: verifyPayload
+                                    });
+
+                                    if (!verifyRes.ok) {
+                                        throw new Error('Verification failed: HTTP ' + verifyRes.status);
+                                    }
+
+                                    const verifyData = await verifyRes.json();
+                                    if (!verifyData.success) {
+                                        throw new Error(verifyData.message || 'Payment verified, but order placement failed.');
+                                    }
+
+                                    orderMessage.innerHTML = verifyData.message + '<br><br><strong>Order ID: ' + verifyData.order_id + '</strong><br><a href="track.html" style="color:#667eea;">Click here to track your order</a>';
+                                    orderMessage.className = 'form-message success';
+                                    orderForm.reset();
+                                    orderItems = [];
+                                    renderOrderItems();
+                                } catch (verifyError) {
+                                    orderMessage.textContent = 'Payment completed, but order save failed: ' + verifyError.message;
+                                    orderMessage.className = 'form-message error';
+                                    console.error(verifyError);
+                                }
+                            },
+                            modal: {
+                                ondismiss: function () {
+                                    orderMessage.textContent = 'Payment cancelled by user.';
+                                    orderMessage.className = 'form-message error';
+                                }
+                            }
+                        };
+
+                        const rzp = new Razorpay(options);
+                        rzp.on('payment.failed', function (response) {
+                            const reason = response.error && response.error.description ? response.error.description : 'Unknown error';
+                            orderMessage.textContent = 'Payment failed: ' + reason;
+                            orderMessage.className = 'form-message error';
+                        });
+                        rzp.open();
+                    } catch (error) {
+                        orderMessage.textContent = 'Online payment failed: ' + error.message;
+                        orderMessage.className = 'form-message error';
+                        console.error(error);
+                    }
+                });
+
+                loadGatewayStatus();
+            </script>
+        </div>
+    </section>
+
+    <script src="chatbot-websocket/public/chatbot-widget.js"></script>
+    <script src="auth-ui.js"></script>
+
+</body>
+</html>

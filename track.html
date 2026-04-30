@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Order - Trimurti Construction</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .tracking-container {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .tracking-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .tracking-header h1 {
+            color: #2c3e50;
+            font-size: 2rem;
+        }
+        .tracking-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        .tracking-form input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+        .tracking-form button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .tracking-form button:hover {
+            transform: scale(1.05);
+        }
+        .tracking-result {
+            display: none;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .tracking-result.show {
+            display: block;
+        }
+        .order-info {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .order-info h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        .order-info p {
+            color: #666;
+            margin: 5px 0;
+        }
+        .order-id {
+            font-size: 1.5rem;
+            color: #667eea;
+            font-weight: bold;
+        }
+        .tracking-timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        .tracking-timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e0e0e0;
+        }
+        .timeline-item {
+            position: relative;
+            padding-bottom: 25px;
+        }
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+        .timeline-dot {
+            position: absolute;
+            left: -26px;
+            top: 0;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            border: 3px solid white;
+            box-shadow: 0 0 0 2px #e0e0e0;
+        }
+        .timeline-item.completed .timeline-dot {
+            background: #28a745;
+            box-shadow: 0 0 0 2px #28a745;
+        }
+        .timeline-item.active .timeline-dot {
+            background: #667eea;
+            box-shadow: 0 0 0 2px #667eea;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        .timeline-content h4 {
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .timeline-content p {
+            color: #666;
+            font-size: 14px;
+        }
+        .timeline-item.completed .timeline-content h4 {
+            color: #28a745;
+        }
+        .timeline-item.active .timeline-content h4 {
+            color: #667eea;
+        }
+        .error-message {
+            padding: 20px;
+            background: #fee;
+            border: 1px solid #fcc;
+            border-radius: 10px;
+            color: #c00;
+            text-align: center;
+        }
+        .nav-links {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            margin: 0 10px;
+        }
+        .feedback-card {
+            margin-top: 24px;
+            padding: 20px;
+            background: #fff;
+            border-radius: 10px;
+            border-left: 4px solid #28a745;
+        }
+        .feedback-card h4 {
+            margin-bottom: 12px;
+            color: #2c3e50;
+        }
+        .feedback-row {
+            margin-bottom: 10px;
+        }
+        .feedback-row label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        .feedback-row select,
+        .feedback-row textarea,
+        .feedback-row input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        .feedback-row textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        .feedback-card button {
+            padding: 10px 16px;
+            background: #28a745;
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .feedback-status {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #1f7a35;
+        }
+        .feedback-status.error {
+            color: #c00;
+        }
+    </style>
+</head>
+<body>
+    <div class="tracking-container">
+        <div class="tracking-header">
+            <h1>📦 Track Your Order</h1>
+            <p>Enter your Order ID to see delivery status</p>
+        </div>
+        
+        <div class="tracking-form">
+            <input type="text" id="orderIdInput" placeholder="Enter Order ID (e.g., TRM-ABC123)">
+            <button onclick="trackOrder()">Track</button>
+        </div>
+
+        <div id="trackingResult"></div>
+
+        <div class="nav-links">
+            <a href="index.html">Home</a> | 
+            <a href="order.html">Place Order</a> | 
+            <a href="services.html">Services</a>
+        </div>
+    </div>
+
+    <script>
+        const FEEDBACK_API = 'http://localhost:8090/api/feedback';
+
+        function trackOrder() {
+            const orderId = document.getElementById('orderIdInput').value.trim();
+            const resultDiv = document.getElementById('trackingResult');
+            
+            if (!orderId) {
+                resultDiv.innerHTML = '<div class="error-message">Please enter your Order ID</div>';
+                resultDiv.classList.add('show');
+                return;
+            }
+
+            resultDiv.innerHTML = '<p style="text-align:center;">Loading...</p>';
+            resultDiv.classList.add('show');
+
+            fetch('track_order.php?order_id=' + encodeURIComponent(orderId))
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const order = data.order;
+                        const stages = [
+                            { title: 'Order Placed', desc: 'Your order has been received' },
+                            { title: 'Processing', desc: 'We are preparing your order' },
+                            { title: 'Shipped', desc: 'Order is on its way' },
+                            { title: 'Out for Delivery', desc: 'Delivery person is nearby' },
+                            { title: 'Delivered', desc: 'Order delivered successfully' }
+                        ];
+                        const currentStage = parseInt(order.tracking_stage) || 0;
+                        
+                        let timelineHTML = '';
+                        stages.forEach((stage, index) => {
+                            const statusClass = index < currentStage ? 'completed' : (index === currentStage ? 'active' : '');
+                            timelineHTML += `
+                                <div class="timeline-item ${statusClass}">
+                                    <div class="timeline-dot"></div>
+                                    <div class="timeline-content">
+                                        <h4>${stage.title}</h4>
+                                        <p>${stage.desc}</p>
+                                    </div>
+                                </div>
+                            `;
+                        });
+
+                        resultDiv.innerHTML = `
+                            <div class="tracking-result show">
+                                <div class="order-info">
+                                    <h3>Order Details</h3>
+                                    <p class="order-id">${order.order_id}</p>
+                                    <p><strong>Name:</strong> ${order.name}</p>
+                                    <p><strong>Items:</strong> ${order.material}</p>
+                                    <p><strong>Total:</strong> ${order.quantity}</p>
+                                    <p><strong>Delivery Address:</strong> ${order.address}</p>
+                                    <p><strong>Current Status:</strong> ${order.status}</p>
+                                </div>
+                                <h4 style="margin-bottom:15px;">Delivery Progress</h4>
+                                <div class="tracking-timeline">
+                                    ${timelineHTML}
+                                </div>
+                                ${currentStage >= 4 ? buildFeedbackHTML(order) : ''}
+                            </div>
+                        `;
+                        if (currentStage >= 4) {
+                            loadExistingFeedback(order.order_id);
+                        }
+                    } else {
+                        resultDiv.innerHTML = '<div class="error-message">' + data.message + '</div>';
+                    }
+                })
+                .catch(error => {
+                    resultDiv.innerHTML = '<div class="error-message">Error tracking order. Please try again.</div>';
+                });
+        }
+
+        function buildFeedbackHTML(order) {
+            return `
+                <div class="feedback-card">
+                    <h4>Share your feedback for delivered order</h4>
+                    <form onsubmit="submitFeedback(event, '${order.order_id}', '${escapeSingleQuote(order.name || '')}')">
+                        <div class="feedback-row">
+                            <label for="feedback-rating">Rating</label>
+                            <select id="feedback-rating" required>
+                                <option value="5">5 - Excellent</option>
+                                <option value="4">4 - Good</option>
+                                <option value="3">3 - Average</option>
+                                <option value="2">2 - Poor</option>
+                                <option value="1">1 - Very Poor</option>
+                            </select>
+                        </div>
+                        <div class="feedback-row">
+                            <label for="feedback-comments">Comments</label>
+                            <textarea id="feedback-comments" placeholder="Tell us about product quality, delivery and service..." required></textarea>
+                        </div>
+                        <button type="submit">Submit Feedback</button>
+                        <div id="feedback-status" class="feedback-status"></div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function escapeSingleQuote(value) {
+            return String(value || '').replace(/'/g, "\\'");
+        }
+
+        async function loadExistingFeedback(orderId) {
+            const statusEl = document.getElementById('feedback-status');
+            const commentsEl = document.getElementById('feedback-comments');
+            const ratingEl = document.getElementById('feedback-rating');
+            if (!statusEl || !commentsEl || !ratingEl) return;
+
+            try {
+                const res = await fetch(FEEDBACK_API + '/' + encodeURIComponent(orderId));
+                const data = await res.json();
+                if (data.success && data.feedback) {
+                    commentsEl.value = data.feedback.comments || '';
+                    ratingEl.value = String(data.feedback.rating || '5');
+                    statusEl.textContent = 'Feedback already submitted. You can update it and submit again.';
+                    statusEl.classList.remove('error');
+                }
+            } catch (_err) {
+                // Keep silent; feedback API might be down while tracking still works.
+            }
+        }
+
+        async function submitFeedback(event, orderId, customerName) {
+            event.preventDefault();
+            const ratingEl = document.getElementById('feedback-rating');
+            const commentsEl = document.getElementById('feedback-comments');
+            const statusEl = document.getElementById('feedback-status');
+
+            if (!ratingEl || !commentsEl || !statusEl) return;
+
+            const rating = Number(ratingEl.value);
+            const comments = commentsEl.value.trim();
+            if (!comments) {
+                statusEl.textContent = 'Please enter your feedback comments.';
+                statusEl.classList.add('error');
+                return;
+            }
+
+            try {
+                const res = await fetch(FEEDBACK_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderId,
+                        customerName: customerName || 'Customer',
+                        rating,
+                        comments
+                    })
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    throw new Error(data.message || 'Failed to submit feedback');
+                }
+                statusEl.textContent = data.message || 'Thanks for your feedback.';
+                statusEl.classList.remove('error');
+            } catch (error) {
+                const errText = (error && error.message) ? error.message : '';
+                if (errText.toLowerCase().includes('failed to fetch')) {
+                    statusEl.textContent = 'Feedback service is offline. Start chatbot server: cd chatbot-websocket && npm start';
+                } else {
+                    statusEl.textContent = errText || 'Unable to submit feedback right now.';
+                }
+                statusEl.classList.add('error');
+            }
+        }
+
+        // Allow Enter key to search
+        document.getElementById('orderIdInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') trackOrder();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trimurti Construction</title>
+    <!-- Link to our beginner-friendly CSS file -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="chatbot-websocket/public/chatbot-widget.css">
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.svg" alt="Trimurti Construction">
+            </a>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="order.html">Order now</a></li>
+            <li><a href="track.html">Track Order</a></li>
+            <li><a href="contact.html">Contact us</a></li>
+            <li id="nav-login-li"><a href="login.html">Login</a></li>
+            <li id="nav-signup-li"><a href="signup.html">Sign Up</a></li>
+            <li id="nav-myorders-li" style="display:none;"><a href="my_orders.html">My Orders</a></li>
+            <li id="nav-user-li" style="display:none;"><span class="nav-user-badge">👤 <span id="nav-username">User</span></span></li>
+            <li id="nav-logout-li" style="display:none;"><a href="#" id="nav-logout-btn" class="nav-logout-btn">Logout</a></li>
+            <li><a href="admin.html" style="color: var(--primary);">Admin</a></li>
+        </ul>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <span class="hero-badge">🏗️ Premium Building Materials</span>
+            <h2>Building Your Dreams with Strength & Trust</h2>
+            <p>
+                Welcome to Trimurti Construction. We provide top-quality building materials
+                and exceptional construction services to ensure that every project has a solid,
+                lasting foundation.
+            </p>
+            <div class="hero-buttons">
+                <a href="services.html" class="btn btn-primary">Explore Services</a>
+                <a href="order.html" class="btn btn-secondary">Order Now</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section">
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-number">15+</div>
+                <div class="stat-label">Years Experience</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">5000+</div>
+                <div class="stat-label">Projects Completed</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">100%</div>
+                <div class="stat-label">Quality Guaranteed</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">24/7</div>
+                <div class="stat-label">Customer Support</div>
+            </div>
+        </div>
+    </section>
+
+    <script src="chatbot-websocket/public/chatbot-widget.js"></script>
+    <script src="auth-ui.js"></script>
+
+</body>
+
+</html>

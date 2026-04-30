@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Orders - Trimurti Construction</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .orders-wrap { max-width: 1000px; margin: 130px auto 40px; padding: 0 20px; }
+        .orders-wrap h2 { margin-bottom: 20px; }
+        .order-card {
+            background: var(--dark-tertiary);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 16px;
+        }
+        .order-top {
+            display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .order-id { font-weight: 700; color: var(--secondary); }
+        .status-pill {
+            padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+            background: rgba(102,126,234,0.2); border: 1px solid rgba(102,126,234,0.4); color: #9fb0ff;
+        }
+        .status-pill.cancelled {
+            background: rgba(255,68,68,0.18); border-color: rgba(255,68,68,0.35); color: #ff7f7f;
+        }
+        .items-table { width: 100%; border-collapse: collapse; }
+        .items-table th, .items-table td { padding: 10px; border-bottom: 1px solid var(--glass-border); text-align: left; }
+        .qty-input {
+            width: 90px; padding: 8px; border-radius: 8px; border: 1px solid var(--glass-border);
+            background: var(--dark); color: var(--light);
+        }
+        .order-actions { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .add-item-row {
+            margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+            padding-top: 10px; border-top: 1px dashed var(--glass-border);
+        }
+        .mini-input, .mini-select {
+            padding: 8px; border-radius: 8px; border: 1px solid var(--glass-border);
+            background: var(--dark); color: var(--light);
+        }
+        .small-btn {
+            border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-weight: 700;
+        }
+        .btn-save { background: linear-gradient(135deg,#00d9ff,#0066ff); color: #fff; }
+        .btn-cancel { background: rgba(255,68,68,0.2); border: 1px solid rgba(255,68,68,0.35); color: #ff7f7f; }
+        .btn-remove { background: rgba(255,68,68,0.2); border: 1px solid rgba(255,68,68,0.35); color: #ff7f7f; padding: 6px 10px; }
+        .btn-add { background: rgba(40,167,69,0.2); border: 1px solid rgba(40,167,69,0.35); color: #5be584; padding: 8px 12px; }
+        .muted { color: var(--light-muted); }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">
+            <a href="index.html"><img src="images/logo.svg" alt="Trimurti Construction"></a>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="order.html">Order now</a></li>
+            <li><a href="track.html">Track Order</a></li>
+            <li><a href="contact.html">Contact us</a></li>
+            <li id="nav-login-li"><a href="login.html">Login</a></li>
+            <li id="nav-signup-li"><a href="signup.html">Sign Up</a></li>
+            <li id="nav-myorders-li" style="display:none;"><a href="my_orders.html">My Orders</a></li>
+            <li id="nav-user-li" style="display:none;"><span class="nav-user-badge">👤 <span id="nav-username">User</span></span></li>
+            <li id="nav-logout-li" style="display:none;"><a href="#" id="nav-logout-btn" class="nav-logout-btn">Logout</a></li>
+            <li><a href="admin.html" style="color: var(--primary);">Admin</a></li>
+        </ul>
+    </nav>
+
+    <section class="orders-wrap">
+        <h2>My Orders</h2>
+        <div id="orders-message" class="form-message"></div>
+        <div id="orders-list"></div>
+    </section>
+
+    <script>
+        const listEl = document.getElementById('orders-list');
+        const msgEl = document.getElementById('orders-message');
+        const API = 'http://localhost/WTL%20Project/user_orders.php';
+        const MATERIALS = [
+            { key: 'cement', name: 'Cement', price: 380 },
+            { key: 'sand', name: 'Sand', price: 60 },
+            { key: 'wash_sand', name: 'Wash Sand', price: 80 },
+            { key: 'bricks', name: 'Bricks', price: 8 },
+            { key: 'gravel', name: 'Gravel', price: 50 }
+        ];
+
+        function setMessage(text, ok) {
+            msgEl.textContent = text;
+            msgEl.className = ok ? 'form-message success' : 'form-message error';
+        }
+
+        function formatINR(v) {
+            return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+
+        function parseTotalFromLegacy(totalText) {
+            const m = String(totalText || '').match(/₹\s*([\d,]+(?:\.\d+)?)/);
+            if (!m) return 0;
+            return Number(String(m[1]).replace(/,/g, '')) || 0;
+        }
+
+        function renderOrders(orders) {
+            if (!orders.length) {
+                listEl.innerHTML = '<p class="muted">No orders found for your account.</p>';
+                return;
+            }
+
+            listEl.innerHTML = orders.map(order => {
+                const cancelled = String(order.status).toLowerCase() === 'cancelled';
+                const totalFromItems = (order.items || []).reduce((sum, i) => sum + (Number(i.line_total) || 0), 0);
+                const total = totalFromItems > 0 ? totalFromItems : parseTotalFromLegacy(order.quantity);
+                const rows = (order.items || []).map(item => `
+                    <tr>
+                        <td>${item.item_name}</td>
+                        <td>${formatINR(item.unit_price)}</td>
+                        <td>
+                            ${order.can_edit && !cancelled
+                                ? `<input type="number" min="1" class="qty-input" data-item-id="${item.id}" value="${item.quantity}">`
+                                : item.quantity}
+                        </td>
+                        <td>${formatINR(item.line_total)}</td>
+                        <td>
+                            ${order.can_edit && !cancelled ? `<button type="button" class="btn-remove" onclick="removeRow(this)">Remove</button>` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+
+                const materialOptions = MATERIALS.map(m => `<option value="${m.key}" data-price="${m.price}" data-name="${m.name}">${m.name} - ${formatINR(m.price)}</option>`).join('');
+
+                return `
+                    <div class="order-card" data-order-id="${order.order_id}">
+                        <div class="order-top">
+                            <div>
+                                <div class="order-id">${order.order_id}</div>
+                                <div class="muted">${new Date(order.submitted_at).toLocaleString()}</div>
+                            </div>
+                            <div class="status-pill ${cancelled ? 'cancelled' : ''}">${order.status}</div>
+                        </div>
+                        <table class="items-table">
+                            <thead><tr><th>Item</th><th>Price</th><th>Quantity</th><th>Amount</th><th></th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                        ${order.can_edit && !cancelled ? `
+                            <div class="add-item-row">
+                                <select class="mini-select add-material">${materialOptions}</select>
+                                <input type="number" min="1" value="1" class="mini-input add-qty">
+                                <button type="button" class="btn-add" onclick="addItem('${order.order_id}')">Add Item</button>
+                            </div>
+                        ` : ''}
+                        <div class="order-actions">
+                            <strong>Total: ${formatINR(total)}</strong>
+                            ${order.legacy_items ? `<span class="muted">Legacy order: editable items were not stored for this order.</span>` : ''}
+                            ${order.can_edit && !cancelled ? `<button class="small-btn btn-save" onclick="saveOrder('${order.order_id}')">Save Quantity Changes</button>` : ''}
+                            ${order.can_edit && !cancelled ? `<button class="small-btn btn-cancel" onclick="cancelOrder('${order.order_id}')">Cancel Order</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function removeRow(btn) {
+            const tr = btn.closest('tr');
+            if (tr) tr.remove();
+        }
+
+        function addItem(orderId) {
+            const card = document.querySelector(`[data-order-id="${orderId}"]`);
+            if (!card) return;
+            const select = card.querySelector('.add-material');
+            const qtyInput = card.querySelector('.add-qty');
+            const tbody = card.querySelector('tbody');
+            if (!select || !qtyInput || !tbody) return;
+
+            const qty = Number(qtyInput.value) || 0;
+            if (qty <= 0) {
+                alert('Enter valid quantity');
+                return;
+            }
+
+            const material = select.value;
+            const opt = select.options[select.selectedIndex];
+            const name = opt.getAttribute('data-name') || material;
+            const price = Number(opt.getAttribute('data-price') || 0);
+            const line = price * qty;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${name}</td>
+                <td>${formatINR(price)}</td>
+                <td><input type="number" min="1" class="qty-input" data-item-id="" data-material="${material}" value="${qty}"></td>
+                <td>${formatINR(line)}</td>
+                <td><button type="button" class="btn-remove" onclick="removeRow(this)">Remove</button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        async function loadOrders() {
+            try {
+                const res = await fetch(API + '?action=list', { credentials: 'same-origin' });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || 'Failed to load orders');
+                setMessage('Orders loaded successfully.', true);
+                renderOrders(data.orders || []);
+            } catch (e) {
+                setMessage(e.message, false);
+                listEl.innerHTML = '';
+            }
+        }
+
+        async function saveOrder(orderId) {
+            const card = document.querySelector(`[data-order-id="${orderId}"]`);
+            const inputs = card ? card.querySelectorAll('.qty-input') : [];
+            const items = Array.from(inputs).map(i => ({
+                id: i.getAttribute('data-item-id'),
+                material: i.getAttribute('data-material') || '',
+                quantity: Number(i.value) || 0
+            }));
+
+            try {
+                const body = new FormData();
+                body.append('action', 'update_items');
+                body.append('order_id', orderId);
+                body.append('items', JSON.stringify(items));
+                const res = await fetch(API, { method: 'POST', body, credentials: 'same-origin' });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || 'Update failed');
+                setMessage(data.message, true);
+                loadOrders();
+            } catch (e) {
+                setMessage(e.message, false);
+            }
+        }
+
+        async function cancelOrder(orderId) {
+            if (!confirm('Cancel this order?')) return;
+            try {
+                const body = new FormData();
+                body.append('action', 'cancel');
+                body.append('order_id', orderId);
+                const res = await fetch(API, { method: 'POST', body, credentials: 'same-origin' });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message || 'Cancel failed');
+                setMessage(data.message, true);
+                loadOrders();
+            } catch (e) {
+                setMessage(e.message, false);
+            }
+        }
+
+        loadOrders();
+    </script>
+    <script src="auth-ui.js"></script>
+</body>
+</html>
+

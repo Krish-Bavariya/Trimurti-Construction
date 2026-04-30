@@ -1,0 +1,22 @@
+# Dependencies / builds
+node_modules/
+vendor/
+dist/
+build/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Local secrets/config
+.env
+.env.*
+payment_config.local.php
+email_config.local.php
+
+# Logs
+*.log
+
+# Archives
+*.zip

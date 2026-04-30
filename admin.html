@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Trimurti Construction</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 40px;
+            background: var(--dark);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            text-align: center;
+        }
+        .login-container h1 {
+            color: var(--light);
+            margin-bottom: 30px;
+        }
+        .login-form input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: var(--dark-tertiary);
+            border: 2px solid var(--glass-border);
+            border-radius: 10px;
+            color: var(--light);
+            font-size: 16px;
+        }
+        .login-form input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .login-form button {
+            width: 100%;
+            padding: 15px;
+            background: var(--gradient-1);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .login-form button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 107, 53, 0.4);
+        }
+        .error-msg {
+            color: #ff4444;
+            margin-top: 15px;
+            display: none;
+        }
+        .back-link {
+            margin-top: 20px;
+            display: block;
+            color: var(--light-muted);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>🔐 Admin Login</h1>
+        <form class="login-form" id="admin-login-form">
+            <input type="text" id="admin-username" placeholder="Username" required>
+            <input type="password" id="admin-password" placeholder="Password" required>
+            <button type="submit">Login</button>
+            <p class="error-msg" id="login-error">Invalid username or password</p>
+        </form>
+        <a href="index.html" class="back-link">← Back to Home</a>
+    </div>
+
+    <script>
+        const ADMIN_USERNAME = 'admin';
+        const ADMIN_PASSWORD = 'trimurti123';
+
+        document.getElementById('admin-login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const usernameInput = document.getElementById('admin-username');
+            const passwordInput = document.getElementById('admin-password');
+            const username = usernameInput.value.trim().toLowerCase();
+            const password = passwordInput.value.trim();
+            const errorMsg = document.getElementById('login-error');
+            errorMsg.style.display = 'none';
+            
+            // Simple client-side check (in production, verify server-side)
+            if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+                // Store session
+                sessionStorage.setItem('adminLoggedIn', 'true');
+                localStorage.setItem('adminLoggedIn', 'true');
+                window.location.href = 'admin_dashboard.html';
+            } else {
+                errorMsg.style.display = 'block';
+            }
+        });
+
+        document.getElementById('admin-username').addEventListener('input', function () {
+            document.getElementById('login-error').style.display = 'none';
+        });
+        document.getElementById('admin-password').addEventListener('input', function () {
+            document.getElementById('login-error').style.display = 'none';
+        });
+    </script>
+</body>
+</html>

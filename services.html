@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Services - Trimurti Construction</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="chatbot-websocket/public/chatbot-widget.css">
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.svg" alt="Trimurti Construction">
+            </a>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="order.html">Order now</a></li>
+            <li><a href="track.html">Track Order</a></li>
+            <li><a href="contact.html">Contact us</a></li>
+            <li id="nav-login-li"><a href="login.html">Login</a></li>
+            <li id="nav-signup-li"><a href="signup.html">Sign Up</a></li>
+            <li id="nav-myorders-li" style="display:none;"><a href="my_orders.html">My Orders</a></li>
+            <li id="nav-user-li" style="display:none;"><span class="nav-user-badge">👤 <span id="nav-username">User</span></span></li>
+            <li id="nav-logout-li" style="display:none;"><a href="#" id="nav-logout-btn" class="nav-logout-btn">Logout</a></li>
+            <li><a href="admin.html" style="color: var(--primary);">Admin</a></li>
+        </ul>
+    </nav>
+
+    <!-- Page Header -->
+    <header class="page-header">
+        <h2>Our Services & Products</h2>
+    </header>
+
+    <!-- Products Section -->
+    <section class="services-container">
+        <!-- Sand -->
+        <div class="item-card">
+            <div class="card-image"><img src="images/sand.png" alt="Sand"></div>
+            <div class="item-content">
+                <h3>Sand</h3>
+                <p>High-quality fine sand for smooth plastering and masonry work.</p>
+                <div class="price">₹60 / cu ft</div>
+                <a href="order.html?item=sand" class="btn btn-primary">Order Now</a>
+            </div>
+        </div>
+
+        <!-- Wash Sand -->
+        <div class="item-card">
+            <div class="card-image"><img src="images/wash_sand.png" alt="Wash Sand"></div>
+            <div class="item-content">
+                <h3>Wash Sand</h3>
+                <p>Coarse, washed river sand ideal for strong concrete mixing.</p>
+                <div class="price">₹80 / cu ft</div>
+                <a href="order.html?item=wash_sand" class="btn btn-primary">Order Now</a>
+            </div>
+        </div>
+
+        <!-- Bricks -->
+        <div class="item-card">
+            <div class="card-image"><img src="images/bricks.png" alt="Bricks"></div>
+            <div class="item-content">
+                <h3>Bricks</h3>
+                <p>Durable, high-strength red clay bricks for solid wall construction.</p>
+                <div class="price">₹8 / piece</div>
+                <a href="order.html?item=bricks" class="btn btn-primary">Order Now</a>
+            </div>
+        </div>
+
+        <!-- Gravel -->
+        <div class="item-card">
+            <div class="card-image"><img src="images/gravel.png" alt="Gravel"></div>
+            <div class="item-content">
+                <h3>Gravel</h3>
+                <p>Crushed stone gravel perfect for strong foundations and concrete.</p>
+                <div class="price">₹50 / cu ft</div>
+                <a href="order.html?item=gravel" class="btn btn-primary">Order Now</a>
+            </div>
+        </div>
+
+        <!-- Cement -->
+        <div class="item-card">
+            <div class="card-image"><img src="images/cement.png" alt="Cement"></div>
+            <div class="item-content">
+                <h3>Cement</h3>
+                <p>Premium quality cement bags ensuring long-lasting strength.</p>
+                <div class="price">₹380 / bag</div>
+                <a href="order.html?item=cement" class="btn btn-primary">Order Now</a>
+            </div>
+        </div>
+    </section>
+
+    <script src="chatbot-websocket/public/chatbot-widget.js"></script>
+    <script src="auth-ui.js"></script>
+
+</body>
+
+</html>

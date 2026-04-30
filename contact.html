@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us - Trimurti Construction</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="location-distance/leaflet-distance.css">
+    <link rel="stylesheet" href="chatbot-websocket/public/chatbot-widget.css">
+</head>
+
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="logo">
+            <a href="index.html">
+                <img src="images/logo.svg" alt="Trimurti Construction">
+            </a>
+        </div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="services.html">Services</a></li>
+            <li><a href="order.html">Order now</a></li>
+            <li><a href="track.html">Track Order</a></li>
+            <li><a href="contact.html">Contact us</a></li>
+            <li id="nav-login-li"><a href="login.html">Login</a></li>
+            <li id="nav-signup-li"><a href="signup.html">Sign Up</a></li>
+            <li id="nav-myorders-li" style="display:none;"><a href="my_orders.html">My Orders</a></li>
+            <li id="nav-user-li" style="display:none;"><span class="nav-user-badge">👤 <span id="nav-username">User</span></span></li>
+            <li id="nav-logout-li" style="display:none;"><a href="#" id="nav-logout-btn" class="nav-logout-btn">Logout</a></li>
+            <li><a href="admin.html" style="color: var(--primary);">Admin</a></li>
+        </ul>
+    </nav>
+
+    <!-- Page Header -->
+    <header class="page-header">
+        <h2>Contact Us</h2>
+    </header>
+
+    <!-- Contact Form with Address -->
+    <section class="form-section">
+        <div class="form-container">
+            <form id="contact-form">
+                <div class="form-group">
+                    <label for="fname">Full Name</label>
+                    <input type="text" id="fname" name="fname" placeholder="Enter your full name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="Enter your email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="message">Message</label>
+                    <textarea id="message" name="message" rows="5" placeholder="How can we help you?" required></textarea>
+                </div>
+
+                <div id="form-message" class="form-message"></div>
+                <button type="submit" class="submit-btn">Send Message</button>
+            </form>
+            <script>
+                const contactForm = document.getElementById('contact-form');
+                const contactMessage = document.getElementById('form-message');
+
+                contactForm.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    contactMessage.textContent = 'Sending...';
+                    contactMessage.className = 'form-message';
+
+                    try {
+                        const formData = new FormData(contactForm);
+                        const response = await fetch('http://localhost/WTL%20Project/process_contact.php', {
+                            method: 'POST',
+                            mode: 'cors',
+                            cache: 'no-cache',
+                            body: formData,
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('Server returned ' + response.status + ' ' + response.statusText);
+                        }
+
+                        const result = await response.json();
+                        contactMessage.textContent = result.message || 'Unexpected response.';
+                        contactMessage.className = result.success ? 'form-message success' : 'form-message error';
+
+                        if (result.success) {
+                            contactForm.reset();
+                        }
+                    } catch (error) {
+                        contactMessage.textContent = 'Failed to send: ' + error.message;
+                        contactMessage.className = 'form-message error';
+                        console.error(error);
+                    }
+                });
+            </script>
+        </div>
+
+        <!-- Simple inline styles for a quick address display -->
+        <div style="text-align: center; margin-bottom: 50px; color: #2c3e50; font-size: 18px;">
+            <p><strong>Phone:</strong> +1 (555) 123-4567</p>
+            <p><strong>Email:</strong> support@trimurticonstruction.com</p>
+        </div>
+    </section>
+
+    <section class="distance-card">
+        <h3>Check Your Distance From Our Site</h3>
+        <p>Allow location access to see how far your current location is from our construction site.</p>
+        <div class="distance-status" id="distanceStatus">Click the button to detect your location.</div>
+        <div class="distance-actions">
+            <button type="button" class="distance-btn" id="detectDistanceBtn">Detect My Distance</button>
+        </div>
+        <div id="distanceMap" class="distance-map"></div>
+    </section>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="location-distance/leaflet-distance.js"></script>
+    <script src="chatbot-websocket/public/chatbot-widget.js"></script>
+    <script src="auth-ui.js"></script>
+
+</body>
+
+</html>
